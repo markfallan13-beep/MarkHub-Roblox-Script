@@ -1,7 +1,8 @@
- -- ================================================================
---  MARKHUB V4 | UNIVERSAL SCRIPT | FULLY WORKING + MOBILE SUPPORT
---  Fitur: Fly (WASD + tombol layar), Speed, Jump, AutoAim (donut),
---  AutoSword, ESP, Anim ID, Emotes, Menu Hide/Show (M)
+-- ================================================================
+--  MARKHUB V6 | UNIVERSAL SCRIPT | FULLY WORKING + MOBILE SUPPORT
+--  Fitur lengkap: Fly (WASD + tombol layar), Speed, Jump,
+--  AutoAim (donut), AutoSword, ESP, Anim ID, Emotes.
+--  Menu bisa di-hide (tombol −) menjadi bulatan M yang bisa digeser.
 -- ================================================================
 
 local player = game:GetService("Players").LocalPlayer
@@ -10,7 +11,6 @@ local runService = game:GetService("RunService")
 local uis = game:GetService("UserInputService")
 local players = game:GetService("Players")
 local virtualInput = game:GetService("VirtualInputManager")
-local touchService = game:GetService("TouchService") or uis
 
 -- Deteksi perangkat
 local isMobile = uis.TouchEnabled
@@ -34,7 +34,7 @@ loadingFrame.Parent = loadingGui
 local loadingText = Instance.new("TextLabel")
 loadingText.Size = UDim2.new(1, 0, 1, 0)
 loadingText.BackgroundTransparency = 1
-loadingText.Text = "⛧ LOADING MARKHUB ... ⛧"
+loadingText.Text = "⛧ LOADING MARKHUB V6 ... ⛧"
 loadingText.TextColor3 = Color3.fromRGB(180, 80, 255)
 loadingText.TextScaled = true
 loadingText.Font = Enum.Font.GothamBold
@@ -102,7 +102,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.new(0.8, -20, 1, 0)
 title.Position = UDim2.new(0, 0, 0, 0)
 title.BackgroundTransparency = 1
-title.Text = "⛧ MARKHUB ⛧"
+title.Text = "⛧ MARKHUB V6 ⛧"
 title.TextColor3 = Color3.fromRGB(180, 80, 255)
 title.TextScaled = true
 title.Font = Enum.Font.GothamBold
@@ -121,7 +121,7 @@ local hideCorner = Instance.new("UICorner")
 hideCorner.CornerRadius = UDim.new(1, 0)
 hideCorner.Parent = hideBtn
 
--- Mini "M" button
+-- ==================== DRAGGABLE MINI "M" BUTTON ====================
 local miniBtn = Instance.new("TextButton")
 miniBtn.Size = UDim2.new(0, isMobile and 70 or 50, 0, isMobile and 70 or 50)
 miniBtn.Position = UDim2.new(0.5, -(isMobile and 35 or 25), 0.5, -(isMobile and 35 or 25))
@@ -136,7 +136,49 @@ local miniCorner = Instance.new("UICorner")
 miniCorner.CornerRadius = UDim.new(1, 0)
 miniCorner.Parent = miniBtn
 
--- Scroll
+-- Drag logic untuk miniBtn (support mouse + touch)
+local dragging = false
+local dragStart = nil
+local btnStartPos = nil
+
+local function onInputBegan(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        btnStartPos = miniBtn.Position
+    end
+end
+
+local function onInputEnded(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end
+
+local function onInputChanged(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        local scaleX = miniBtn.Parent.AbsoluteSize.X
+        local scaleY = miniBtn.Parent.AbsoluteSize.Y
+        local newX = btnStartPos.X.Offset + delta.X / scaleX
+        local newY = btnStartPos.Y.Offset + delta.Y / scaleY
+        -- Clamp biar gak keluar layar
+        local maxX = 1 - miniBtn.Size.X.Scale
+        local maxY = 1 - miniBtn.Size.Y.Scale
+        miniBtn.Position = UDim2.new(
+            math.clamp(newX, 0, maxX),
+            0,
+            math.clamp(newY, 0, maxY),
+            0
+        )
+    end
+end
+
+miniBtn.InputBegan:Connect(onInputBegan)
+uis.InputEnded:Connect(onInputEnded)
+uis.InputChanged:Connect(onInputChanged)
+
+-- ==================== SCROLL AREA ====================
 local scrollFrame = Instance.new("ScrollingFrame")
 scrollFrame.Size = UDim2.new(1, -20, 1, -(isMobile and 80 or 60))
 scrollFrame.Position = UDim2.new(0, 10, 0, isMobile and 60 or 50)
@@ -150,7 +192,7 @@ canvas.Size = UDim2.new(1, 0, 1, 0)
 canvas.BackgroundTransparency = 1
 canvas.Parent = scrollFrame
 
--- ==================== UI HELPERS (dengan ukuran mobile) ====================
+-- ==================== UI HELPERS (ukuran mobile) ====================
 local fontSize = isMobile and 18 or 16
 local btnHeight = isMobile and 45 or 35
 local sliderHeight = isMobile and 55 or 45
@@ -316,7 +358,6 @@ local flyToggle = createToggle(canvas, yOff, "✈ Fly (Toggle)", false, function
             flyBG.Parent = rootPart
         end
         humanoid.PlatformStand = true
-        -- Tampilkan kontrol layar untuk mobile
         if isMobile then showFlyControls(true) end
     else
         if flyBV then flyBV:Destroy() flyBV = nil end
@@ -526,17 +567,16 @@ function showFlyControls(show)
             return btn
         end
 
-        -- Tombol panah (WASD)
+        -- Tombol panah (WASD + naik/turun)
         local up = makeBtn(flyControlsGui, "▲", UDim2.new(0.5, -40, 0.85, -80), UDim2.new(0, 80, 0, 80), Color3.fromRGB(40,40,50))
         local down = makeBtn(flyControlsGui, "▼", UDim2.new(0.5, -40, 0.85, 10), UDim2.new(0, 80, 0, 80), Color3.fromRGB(40,40,50))
         local left = makeBtn(flyControlsGui, "◄", UDim2.new(0.5, -130, 0.85, -35), UDim2.new(0, 80, 0, 80), Color3.fromRGB(40,40,50))
         local right = makeBtn(flyControlsGui, "►", UDim2.new(0.5, 50, 0.85, -35), UDim2.new(0, 80, 0, 80), Color3.fromRGB(40,40,50))
-        local upAlt = makeBtn(flyControlsGui, "⬆", UDim2.new(0.85, -100, 0.85, -35), UDim2.new(0, 60, 0, 60), Color3.fromRGB(60,40,60)) -- naik
-        local downAlt = makeBtn(flyControlsGui, "⬇", UDim2.new(0.85, -30, 0.85, -35), UDim2.new(0, 60, 0, 60), Color3.fromRGB(60,40,60)) -- turun
+        local upAlt = makeBtn(flyControlsGui, "⬆", UDim2.new(0.85, -100, 0.85, -35), UDim2.new(0, 60, 0, 60), Color3.fromRGB(60,40,60))
+        local downAlt = makeBtn(flyControlsGui, "⬇", UDim2.new(0.85, -30, 0.85, -35), UDim2.new(0, 60, 0, 60), Color3.fromRGB(60,40,60))
 
         flyButtons = {up=up, down=down, left=left, right=right, upAlt=upAlt, downAlt=downAlt}
 
-        -- Fungsi sentuh
         local function onTouch(btn, dir)
             btn.TouchBegan:Connect(function()
                 flyDirection = flyDirection + dir
@@ -544,7 +584,6 @@ function showFlyControls(show)
             btn.TouchEnded:Connect(function()
                 flyDirection = flyDirection - dir
             end)
-            -- Mouse juga untuk PC
             btn.MouseButton1Down:Connect(function()
                 flyDirection = flyDirection + dir
             end)
@@ -679,16 +718,16 @@ runService.RenderStepped:Connect(function()
             end
             if nearest then
                 pcall(function()
-                    -- Simulasi klik kiri (works di Delta & kebanyakan executor)
                     if isMobile then
-                        -- di mobile kita pake VirtualInputManager
                         virtualInput:SendMouseButtonEvent(0, 0, 0, true, game, 0)
                         wait(swordSpamDelay)
                         virtualInput:SendMouseButtonEvent(0, 0, 0, false, game, 0)
                     else
-                        mouse1click()
-                        wait(swordSpamDelay)
-                        mouse1click()
+                        if mouse1click then
+                            mouse1click()
+                            wait(swordSpamDelay)
+                            mouse1click()
+                        end
                     end
                 end)
             end
@@ -763,4 +802,4 @@ players.PlayerRemoving:Connect(function(p)
     end
 end)
 
-print("⛧ MARKHUB V4 loaded! (Mobile supported) ⛧")
+print("⛧ MARKHUB V6 loaded! (Mobile support + draggable M button) ⛧")
